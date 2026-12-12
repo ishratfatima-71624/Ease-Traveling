@@ -1,0 +1,26 @@
+# Render blueprint: the Ease Travels backend (Django + Daphne for REST and WebSockets).
+# Database = Neon PostgreSQL (DATABASE_URL). Uploaded pictures are stored in that database (MEDIA_IN_DB=1)
+# because the free Render disk is erased on every restart.
+services:
+  - type: web
+    name: ease-travels-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput && (python manage.py top_up_trips --days 20 --min-per-day 3 --min-cars 5 || echo "top_up_trips failed - deploy continues")
+    startCommand: daphne -b 0.0.0.0 -p $PORT --proxy-headers config.asgi:application
+    healthCheckPath: /health/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: MEDIA_IN_DB
+        value: "1"
+      - key: DATABASE_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
